@@ -19,7 +19,6 @@ class CustomFormatter(logging.Formatter):
         for level, color in LEVEL_COLORS
     }
 
-
     def format(self, record):
         formatter = self.FORMATS.get(record.levelno)
         if formatter is None:
@@ -36,35 +35,28 @@ class CustomFormatter(logging.Formatter):
         return output
 
 
-def setup_logger(module_name:str) -> logging.Logger:
-    # create logger
-    library, _, _ = module_name.partition('.py')
-    logger = logging.getLogger(library)
+def setup_logger(module_name: str) -> logging.Logger:
+    logger = logging.getLogger(module_name)
     logger.setLevel(logging.INFO)
+    if logger.handlers:
+        return logger  # Already configured; don't stack duplicate handlers.
 
-    log_level = "INFO"
-    level = logging.getLevelName(log_level.upper())
-
-    # create console handler
     console_handler = logging.StreamHandler()
-    console_handler.setLevel(level)
+    console_handler.setLevel(logging.INFO)
     console_handler.setFormatter(CustomFormatter())
-    # Add console handler to logger
     logger.addHandler(console_handler)
-    if os.getenv("LOGGING") == "True":  # Check if logging is enabled
-        # specify that the log file path is the same as `main.py` file path
+
+    if os.getenv("LOGGING") == "True":
         grandparent_dir = os.path.abspath(f"{__file__}/../../")
-        log_name = 'GPTPersonaBot.log'
-        log_path = os.path.join(grandparent_dir, log_name)
-        # create local log handler
+        log_path = os.path.join(grandparent_dir, 'GPTPersonaBot.log')
         log_handler = logging.handlers.RotatingFileHandler(
             filename=log_path,
             encoding='utf-8',
             maxBytes=32 * 1024 * 1024,  # 32 MiB
-            backupCount=2,  # Rotate through 5 files
+            backupCount=2,
         )
         log_handler.setFormatter(CustomFormatter())
-        log_handler.setLevel(level)
+        log_handler.setLevel(logging.INFO)
         logger.addHandler(log_handler)
 
     return logger

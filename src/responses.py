@@ -1,27 +1,14 @@
-from src import personas
-from asgiref.sync import sync_to_async
+"""OpenAI chat calls for GPTPersona-Bot."""
 
-async def official_handle_response(message, client) -> str:
-    return await sync_to_async(client.chatbot.ask)(message)
+from openai import AsyncOpenAI
 
-# Ooba or GPT4All 
-async def unofficial_handle_response(message, client) -> str:
-    async for response in client.chatbot.ask(message):
-        responseMessage = response["message"]
-    return responseMessage
 
-# Resets conversation and prompts the user for a new persona
-async def switch_persona(persona, client) -> None:
-    if client.chat_model ==  "UNOFFICIAL":
-        client.chatbot.reset_chat()
-        async for _ in client.chatbot.ask(personas.PERSONAS.get(persona)):
-            pass
-    elif client.chat_model == "OFFICIAL":
-        client.chatbot = client.get_chatbot_model(prompt=personas.PERSONAS.get(persona))
-    elif client.chat_model == "GPT4All":
-        client.chatbot = client.get_chatbot_model()
-        await sync_to_async(client.chatbot.ask)(personas.PERSONAS.get(persona))
-    elif client.chat_model == "Oobabooga":
-        await client.chatbot.reset()
-        async for _ in client.chatbot.ask_stream(personas.PERSONAS.get(persona)):
-            pass
+async def get_response(
+    openai_client: AsyncOpenAI, model: str, messages: list[dict]
+) -> str:
+    """Send a chat completion request and return the reply text."""
+    completion = await openai_client.chat.completions.create(
+        model=model,
+        messages=messages,
+    )
+    return completion.choices[0].message.content or ""
